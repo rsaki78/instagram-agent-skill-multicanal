@@ -10,6 +10,19 @@ description: >-
 
 # ig-audit
 
+## This account
+
+One project folder is one Instagram account. Everything about it lives in that
+folder's `.claude/instagram/`: `voice.md`, `swipe.md`, `log.md` and `plan.md`.
+Never read or write those files in the home directory or in another account's
+folder.
+
+Before writing anything, read `.claude/instagram/voice.md` and follow it. If it
+is not there, stop: say which folder you are in and ask whether it is the right
+account. If it is, write the file from three of the account's own reels or
+captions, or from the user's answers to
+[the template](../ig-reel/templates/voice.md). Never write in a generic voice.
+
 The only honest source of what works for an account is that account. Every
 rule in every Instagram guide, including the ones in this pack, is a prior.
 The user's own last 30 posts are the evidence.
@@ -24,7 +37,7 @@ Ask for whichever the user has:
   screenshot is worth more than the rest combined.
 - Or just the posts and their view counts, which is enough for a first pass.
 
-Also read `~/.claude/instagram/log.md` if it exists, since it records which
+Also read `.claude/instagram/log.md` if it exists, since it records which
 hook formula each post used.
 
 ## What to actually measure

@@ -10,6 +10,19 @@ description: >-
 
 # ig-profile
 
+## This account
+
+One project folder is one Instagram account. Everything about it lives in that
+folder's `.claude/instagram/`: `voice.md`, `swipe.md`, `log.md` and `plan.md`.
+Never read or write those files in the home directory or in another account's
+folder.
+
+Before writing anything, read `.claude/instagram/voice.md` and follow it. If it
+is not there, stop: say which folder you are in and ask whether it is the right
+account. If it is, write the file from three of the account's own reels or
+captions, or from the user's answers to
+[the template](../ig-reel/templates/voice.md). Never write in a generic voice.
+
 Almost everybody optimises the wrong thing here. The profile is not a
 storefront people browse. It is a **decision screen**, arrived at from one
 reel, and it gets about three seconds to answer one question: is there more of

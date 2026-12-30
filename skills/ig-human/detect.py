@@ -29,6 +29,11 @@ import statistics
 import sys
 import unicodedata
 
+# Windows consoles default to cp1252, which cannot print emoji.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    _stream.reconfigure(encoding="utf-8")
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEX = os.path.join(HERE, "slop.json")
 

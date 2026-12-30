@@ -12,13 +12,30 @@ description: >-
 
 # ig-viral
 
+## This account
+
+One project folder is one Instagram account. Everything about it lives in that
+folder's `.claude/instagram/`: `voice.md`, `swipe.md`, `log.md` and `plan.md`.
+Never read or write those files in the home directory or in another account's
+folder.
+
+Before writing anything, read `.claude/instagram/voice.md` and follow it. If it
+is not there, stop: say which folder you are in and ask whether it is the right
+account. If it is, write the file from three of the account's own reels or
+captions, or from the user's answers to
+[the template](../ig-reel/templates/voice.md). Never write in a generic voice.
+
+Run the tools from the account folder, giving the script's full path, so that
+relative paths land in this account. If `python3` does not exist (Windows), use
+`py` or `python`.
+
 The research skill. Everything else in this pack writes; this one goes and
 looks. Run it monthly, not daily. Formulas last a season.
 
 One tool lives in this folder and it runs:
 
 ```bash
-python3 swipe.py captured.tsv --out ~/.claude/instagram/swipe.md
+python3 swipe.py captured.tsv --out .claude/instagram/swipe.md
 ```
 
 ## The one idea that makes this worth doing
@@ -112,7 +129,7 @@ account	followers	median	views	hook
 ```
 
 ```bash
-python3 swipe.py captured.tsv --out ~/.claude/instagram/swipe.md
+python3 swipe.py captured.tsv --out .claude/instagram/swipe.md
 ```
 
 It computes the outlier multiple, names the hook formula using the same 26
@@ -171,7 +188,7 @@ YOUR VERSION
   ...
 ```
 
-Write the swipe file to `~/.claude/instagram/swipe.md`. `/ig-reel` and
+Write the swipe file to `.claude/instagram/swipe.md`. `/ig-reel` and
 `/ig-plan` both read it, which is the point: after this runs once, the rest of
 the pack is working from the user's own evidence instead of from defaults.
 

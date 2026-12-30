@@ -27,6 +27,11 @@ import re
 import sys
 import textwrap
 
+# Windows consoles default to cp1252, which cannot print emoji.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    _stream.reconfigure(encoding="utf-8")
+
+
 LIMIT = 2200             # Instagram's hard caption limit.
 TRUNCATE = 125           # Roughly where the feed cuts to "... more".
 HASHTAG_LIMIT = 5        # Instagram's cap per post or reel since 18 Dec 2025,

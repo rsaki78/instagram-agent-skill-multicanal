@@ -19,38 +19,46 @@ see it.
 
 ## Install
 
-Paste this into Claude:
+This is the multi-account fork of [Jake Schincariol's Instagram agent skill](https://github.com/Jakeschincariol/instagram-agent-skill).
+Each account lives in its own project folder, and everything about it
+(`voice.md`, `swipe.md`, `log.md`, `plan.md`) lives in that folder's
+`.claude/instagram/`. The skills are the same for every account.
 
+Per account, in PowerShell:
+
+```powershell
+git clone https://github.com/rsaki78/instagram-agent-skill-multicanal.git
+Set-Location instagram-agent-skill-multicanal
+$c = "accounts\my-account"
+New-Item -ItemType Directory -Force "$c\.claude\instagram", "$c\.claude\skills"
+Copy-Item skills\ig-reel\templates\voice.md "$c\.claude\instagram\voice.md"
+Copy-Item skills\ig-* "$c\.claude\skills\" -Recurse
 ```
-https://github.com/Jakeschincariol/instagram-agent-skill
 
-Install this skill, then confirm /ig-reel works.
-```
-
-Or do it yourself, in Claude Code:
+Or on macOS and Linux:
 
 ```bash
-git clone https://github.com/Jakeschincariol/instagram-agent-skill.git
-cp -r instagram-agent-skill/skills/ig-* ~/.claude/skills/
+git clone https://github.com/rsaki78/instagram-agent-skill-multicanal.git
+cd instagram-agent-skill-multicanal
+c=accounts/my-account
+mkdir -p $c/.claude/instagram $c/.claude/skills
+cp skills/ig-reel/templates/voice.md $c/.claude/instagram/voice.md
+cp -r skills/ig-* $c/.claude/skills/
 ```
 
-Or as a plugin:
+Or as a plugin, run from the account's folder:
 
+```bash
+claude plugin marketplace add rsaki78/instagram-agent-skill-multicanal
+claude plugin install instagram-agent-multicanal@instagram-agent-skill-multicanal --scope project
 ```
-/plugin marketplace add Jakeschincariol/instagram-agent-skill
-/plugin install instagram-agent
-```
 
-Project-local instead of global: copy the same folders into your repo's
-`.claude/skills/`. No Claude Code at all? Paste any single `SKILL.md` at the top
-of a chat and it runs as a mode. You lose the five Python tools, which is most
-of the point of `/ig-reel` and `/ig-human`, but the rest works.
+Fill in the account's `voice.md`, then open Claude Code **in that account's
+folder**. `accounts/` is in `.gitignore`, so your work is never committed.
 
-Then spend ten minutes on `templates/voice.md`. Copy it to
-`~/.claude/instagram/voice.md` and fill it in, or send Claude three of your own
-reels and say "write my voice.md from these". Every skill reads that file. It
-matters more here than on other platforms, because you have to say the words
-out loud.
+The tools are run as `python3`. On Windows, if that command does not exist, use
+`py` or `python`. They need no packages. `/ig-viral` can also use `yt-dlp`, which
+you install yourself, to read public YouTube Shorts.
 
 ## The thirteen
 
@@ -199,7 +207,7 @@ After `humanize.py`, with the flagged structures still unrewritten:
 ### The swipe file
 
 ```bash
-python3 swipe.py captured.tsv --out ~/.claude/instagram/swipe.md
+python3 swipe.py captured.tsv --out .claude/instagram/swipe.md
 ```
 
 Raw views are not evidence. A 2,000,000-follower account doing 400,000 views
@@ -323,12 +331,13 @@ skills/ig-human/humanize.py        the three cleaning passes
 skills/ig-human/detect.py          the five-check panel
 skills/ig-viral/swipe.py           outlier ranking and formula classification
 skills/ig-profile/rubric.json      the 100-point profile score
-templates/voice.md                 your voice profile. Fill this in first.
+skills/ig-reel/templates/voice.md  the voice profile to copy into each account.
 ```
 
 ## Credit
 
-Made by Jake Schincariol, [opusjake.ai](https://opusjake.ai).
+Made by Jake Schincariol, [opusjake.ai](https://opusjake.ai). Multi-account
+fork by Rigoberto Tapia.
 
 Sibling repo, same idea for a different platform:
 [linkedin-agent-skill](https://github.com/Jakeschincariol/linkedin-agent-skill).
