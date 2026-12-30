@@ -31,7 +31,6 @@ git clone https://github.com/rsaki78/instagram-agent-skill-multicanal.git
 Set-Location instagram-agent-skill-multicanal
 $c = "accounts\my-account"
 New-Item -ItemType Directory -Force "$c\.claude\instagram", "$c\.claude\skills"
-Copy-Item skills\ig-reel\templates\voice.md "$c\.claude\instagram\voice.md"
 Copy-Item skills\ig-* "$c\.claude\skills\" -Recurse
 ```
 
@@ -42,7 +41,6 @@ git clone https://github.com/rsaki78/instagram-agent-skill-multicanal.git
 cd instagram-agent-skill-multicanal
 c=accounts/my-account
 mkdir -p $c/.claude/instagram $c/.claude/skills
-cp skills/ig-reel/templates/voice.md $c/.claude/instagram/voice.md
 cp -r skills/ig-* $c/.claude/skills/
 ```
 
@@ -53,8 +51,11 @@ claude plugin marketplace add rsaki78/instagram-agent-skill-multicanal
 claude plugin install instagram-agent-multicanal@instagram-agent-skill-multicanal --scope project
 ```
 
-Fill in the account's `voice.md`, then open Claude Code **in that account's
-folder**. `accounts/` is in `.gitignore`, so your work is never committed.
+Then open Claude Code **in that account's folder** and run `/ig-voice`, which
+writes the account's `voice.md` from how you talk (or `/ig-launch` to start from
+zero). Do not copy the blank template in by hand: the skills that write stop when
+`voice.md` is missing, and a blank one would get past that check. `accounts/` is
+in `.gitignore`, so your work is never committed.
 
 The tools are run as `python3`. On Windows, if that command does not exist, use
 `py` or `python`. They need no packages. `/ig-viral` can also use `yt-dlp`, which
@@ -355,7 +356,7 @@ skills/ig-human/humanize.py        the three cleaning passes
 skills/ig-human/detect.py          the five-check panel
 skills/ig-viral/swipe.py           outlier ranking and formula classification
 skills/ig-profile/rubric.json      the 100-point profile score
-skills/ig-reel/templates/voice.md  the voice profile to copy into each account.
+skills/ig-reel/templates/voice.md  the blank voice profile the skills start from.
 ```
 
 ## Credit
