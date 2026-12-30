@@ -23,7 +23,8 @@ Before writing anything, read `.claude/instagram/voice.md` and follow it. If it
 is not there, stop: say which folder you are in and ask whether it is the right
 account. If it is, write the file from three of the account's own reels or
 captions, or from the user's answers to
-[the template](../ig-reel/templates/voice.md). Never write in a generic voice.
+[the template](../ig-reel/templates/voice.md). Never write in a generic voice. For an
+account that has no posts yet, use `/ig-voice`, or `/ig-launch` to start from zero.
 
 Stories are not a smaller feed. The feed is how strangers find you. Stories are
 how the people who already follow you decide whether you are a person worth

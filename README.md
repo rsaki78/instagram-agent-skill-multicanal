@@ -1,6 +1,6 @@
 # The Instagram agent skill
 
-Thirteen Claude skills that run an Instagram account. Free, MIT, no signup, no
+Nineteen Claude skills that start and run an Instagram account. Free, MIT, no signup, no
 API key, nothing to connect.
 
 One of them writes your Reels off 26 hook formulas and scores the hook before
@@ -67,6 +67,22 @@ The tools work in English and Spanish. Set `Language:` in the account's
 guess from the text. The Spanish word lists were written, not calibrated: the
 measurements further down were made on English hooks only, so read a Spanish
 score as a hint. The Spanish lexicon is `skills/ig-human/slop_es.json`.
+
+## Starting from zero
+
+Run `/ig-launch` in an empty account folder. It walks these in order and keeps
+its place in `.claude/instagram/account.md`.
+
+| command | what it does |
+| --- | --- |
+| `/ig-launch` | Where you are, what is next, and the step itself. |
+| `/ig-niche` | Niche and sub-niche, with room measured on accounts you collect. |
+| `/ig-refs` | Reference accounts and what to take from each. |
+| `/ig-name` | Five names, handles linted (availability you check in the app). |
+| `/ig-voice` | `voice.md` measured from you talking, and `style.md`. |
+| `/ig-brand` | Palette, logo, highlight and feed covers, with a preview. |
+
+Step six is `/ig-profile`, which writes the bio when there is nothing to score yet.
 
 ## The thirteen
 

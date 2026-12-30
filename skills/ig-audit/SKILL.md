@@ -23,7 +23,8 @@ Before writing anything, read `.claude/instagram/voice.md` and follow it. If it
 is not there, stop: say which folder you are in and ask whether it is the right
 account. If it is, write the file from three of the account's own reels or
 captions, or from the user's answers to
-[the template](../ig-reel/templates/voice.md). Never write in a generic voice.
+[the template](../ig-reel/templates/voice.md). Never write in a generic voice. For an
+account that has no posts yet, use `/ig-voice`, or `/ig-launch` to start from zero.
 
 The only honest source of what works for an account is that account. Every
 rule in every Instagram guide, including the ones in this pack, is a prior.
