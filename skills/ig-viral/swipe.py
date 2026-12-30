@@ -39,6 +39,8 @@ for _stream in (sys.stdin, sys.stdout, sys.stderr):
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = os.path.join(HERE, "..", "ig-reel", "hooks.json")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ig-reel"))
+import lang as L  # noqa: E402
 WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
 
 try:                                              # optional: score the hooks too
@@ -56,14 +58,18 @@ def load_formulas(path):
     by_id = {h["id"]: h for h in d["hooks"]}
     order = d.get("classify_order") or sorted(by_id)
     return [(by_id[i]["id"], by_id[i]["name"],
-             re.compile(by_id[i]["match"], re.IGNORECASE)) for i in order if i in by_id]
+             {"en": re.compile(by_id[i]["match"], re.IGNORECASE),
+              "es": re.compile(by_id[i].get("match_es") or r"(?!)", re.IGNORECASE)})
+            for i in order if i in by_id]
 
 
-def classify(hook, formulas):
+def classify(hook, formulas, lang="en"):
     if not formulas:
         return None, "unclassified"
-    for fid, name, pattern in formulas:
-        if pattern.search(hook):
+    # Spanish patterns are written without accents.
+    target = L.fold(hook) if lang == "es" else hook
+    for fid, name, patterns in formulas:
+        if patterns[lang].search(target):
             return fid, name
     return None, "unclassified"
 
@@ -96,16 +102,17 @@ def read_rows(path):
     return rows
 
 
-def analyse(rows, formulas):
+def analyse(rows, formulas, lang=None):
+    lang = L.resolve(lang, "\n".join(r["hook"] for r in rows))
     used_median = any(r.get("median") for r in rows)
     for r in rows:
         base = r.get("median") or r.get("followers") or 0
         r["baseline"] = base
         r["outlier"] = round(r["views"] / base, 2) if base else None
-        r["formula_id"], r["formula"] = classify(r["hook"], formulas)
-        r["words"] = len(WORD_RE.findall(r["hook"]))
+        r["formula_id"], r["formula"] = classify(r["hook"], formulas, lang)
+        r["words"] = len(L.words(r["hook"]) if lang == "es" else WORD_RE.findall(r["hook"]))
         if score_hook:
-            _, overall, verdict, _ = score_hook(r["hook"])
+            _, overall, verdict, _ = score_hook(r["hook"], lang)
             r["hook_score"], r["hook_verdict"] = round(overall, 1), verdict
         else:
             r["hook_score"], r["hook_verdict"] = None, None
@@ -181,6 +188,7 @@ def main():
     ap.add_argument("input", nargs="?", default="-", help="TSV file, or - for stdin")
     ap.add_argument("--hooks", default=HOOKS, help="path to ig-reel/hooks.json")
     ap.add_argument("--out", help="also write the swipe file as markdown here")
+    ap.add_argument("--lang", help="account language, e.g. es-MX (guessed without it)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -190,7 +198,7 @@ def main():
               file=sys.stderr)
         sys.exit(2)
     formulas = load_formulas(args.hooks)
-    a = analyse(rows, formulas)
+    a = analyse(rows, formulas, args.lang)
     if not formulas:
         print("note: hooks.json not found, formulas not named. Pass --hooks.", file=sys.stderr)
     if score_hook is None:

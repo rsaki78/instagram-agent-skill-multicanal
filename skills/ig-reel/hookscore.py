@@ -32,6 +32,7 @@ Usage
 
 import argparse
 import json
+import os
 import re
 import statistics
 import sys
@@ -40,6 +41,8 @@ import sys
 for _stream in (sys.stdin, sys.stdout, sys.stderr):
     _stream.reconfigure(encoding="utf-8")
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ig-reel"))
+import lang as L  # noqa: E402
 
 WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
 NUMBER_RE = re.compile(
@@ -113,6 +116,50 @@ DEALBREAKERS = [
      "Emoji in the hook. On-screen text at hook size has room for words or for an emoji, not both."),
 ]
 
+# Spanish. Everything here is matched against folded text (no accents).
+SPOKEN_NUMBERS_ES = set("""cero dos tres cuatro cinco seis siete ocho nueve diez once doce quince
+veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa cien ciento mil millon millones
+docena mitad doble triple""".split())
+MONEY_WORDS_ES = set("""pesos peso dolares dolar lana varos ciento ingresos ganancia ganancias sueldo
+renta millonario deuda""".split())
+STAKES_ES = set("""deja nunca jamas mal error errores perdi perdio pierde pierdes perder perdiendo
+cuesta costo costaron quiebra fallo fallar fallan fallando fracaso nadie no sin renuncia renuncie
+despidieron borra borre mato mata reemplazo corta gratis pague pagado cobre ahorre prohibido ilegal
+peor odio desperdicie desperdiciando estafa mentira mienten verdad secreto oculto robaron antes hasta
+pero excepto salvo problema riesgo peligro cuidado aviso arrepiento deberias todavia ya solo primer
+primero""".split())
+IMPERATIVES_ES = set("""deja roba copia borra prueba mira lee guarda usa haz crea escribe manda toma
+empieza renuncia nunca siempre pon revisa olvida evita no comenta sigue aprende""".split())
+WEAK_OPENERS_ES = ["entonces", "bueno", "ok", "hola", "oigan", "oye", "bienvenidos", "bienvenido",
+    "hoy", "basicamente", "sinceramente", "mira", "miren", "este", "pues", "quiero", "queria",
+    "vamos a", "una de", "alguna vez", "sabias", "en este", "en el video", "la cosa", "hay muchos",
+    "hay muchas", "esto es", "como", "si alguna", "sabes que"]
+YOU_ES = re.compile(r"\b(tu|tus|te|ti|contigo|usted|ustedes|tienes|puedes|quieres|sabes|eres|estas|"
+                    r"haces|necesitas|vas|imagina|imaginate|tienen|pueden|quieren)\b")
+FIRST_ES = re.compile(r"\b(yo|mi|mis|me|nos|nuestro|nuestra|soy|estoy|tengo|perdi|hice|gane|pague|"
+                      r"probe|deje|publique|cobre|vendi)\b")
+
+DEALBREAKERS_ES = [
+    (re.compile(r"^\s*[¡]?(?:deja de (?:hacer )?scroll|no (?:sigas|hagas) scroll|para de scrollear|"
+                r"no pases de largo)"), DEALBREAKERS[0][1]),
+    (re.compile(r"\b(?:en (?:este|el) (?:video|reel)|te voy a (?:ensenar|mostrar|explicar)|"
+                r"hoy (?:te|les) (?:voy|vengo))\b"), DEALBREAKERS[1][1]),
+    (re.compile(r"^\s*[¡]?(?:hola|que onda|que tal|bienvenid[oa]s?|buenas)\b"), DEALBREAKERS[2][1]),
+    (HASHTAG_RE, DEALBREAKERS[3][1]),
+    (EMOJI_RE, DEALBREAKERS[4][1]),
+]
+
+CAPITAL_ES = re.compile(r"[A-ZÁÉÍÓÚÑ][a-záéíóúñü]{2,}")
+LANG = "en"              # set per line by run()
+
+
+def pick(en, es):
+    return es if LANG == "es" else en
+
+
+def norm(token):
+    return L.fold(token) if LANG == "es" else token.lower().strip("'’")
+
 
 def clamp(n):
     return max(0.0, min(100.0, n))
@@ -120,6 +167,8 @@ def clamp(n):
 
 def words(text):
     # "$18,000" is one word when it is spoken, so it is one word here too.
+    if LANG == "es":
+        return L.words(text)
     return WORD_RE.findall(re.sub(r"(?<=\d),(?=\d)", "", text))
 
 
@@ -129,23 +178,26 @@ def check_length(text):
     n = len(w)
     secs = n / 2.75                      # ~165 words per minute, spoken
     chars = len(text.strip())
-    if 5 <= n <= 12:
+    # Spanish needs more words and letters than English to say the same thing.
+    top, wide = pick((12, 60), (13, 70))
+    if 5 <= n <= top:
         score = 100.0
     elif n < 5:
         score = clamp(100 - (5 - n) * 20)
     else:
-        score = clamp(100 - (n - 12) * 11)
-    if chars > 60:                       # two lines of big on-screen text
+        score = clamp(100 - (n - top) * 11)
+    if chars > wide:                       # two lines of big on-screen text
         score -= 12
-    return clamp(score), f"{n} words, {chars} chars, ~{secs:.1f}s spoken (want 5-12 words)"
+    return clamp(score), f"{n} words, {chars} chars, ~{secs:.1f}s spoken (want 5-{top} words)"
 
 
 def check_specificity(text):
     """One concrete thing beats three abstract ones."""
     nums = [n.strip() for n in NUMBER_RE.findall(text) if n.strip()]
-    propers = set(PROPER_RE.findall(text))
-    low = [w.lower().strip("'’") for w in words(text)]
-    spoken = [w for w in low if w in SPOKEN_NUMBERS or w in MONEY_WORDS]
+    propers = set(pick(PROPER_RE, L.PROPER).findall(text))
+    low = [norm(w) for w in words(text)]
+    numbers, money = pick((SPOKEN_NUMBERS, MONEY_WORDS), (SPOKEN_NUMBERS_ES, MONEY_WORDS_ES))
+    spoken = [w for w in low if w in numbers or w in money]
     hits = len(nums) + len(propers) + len(spoken)
     score = 15.0 if hits == 0 else clamp(45 + hits * 30)
     found = ", ".join(nums[:2] + sorted(propers)[:2] + spoken[:2])
@@ -155,8 +207,8 @@ def check_specificity(text):
 
 def check_stakes(text):
     """Tension, cost, negation. Something the viewer might lose."""
-    w = [x.lower().strip("'’") for x in words(text)]
-    hits = [x for x in w if x in STAKES]
+    w = [norm(x) for x in words(text)]
+    hits = [x for x in w if x in pick(STAKES, STAKES_ES)]
     markers = sorted(set(hits))
     if re.search(r"\$\s?\d", text):
         markers.append("a price")
@@ -172,18 +224,23 @@ def check_frontload(text):
     w = words(text)
     if not w:
         return 0.0, "empty"
-    low = [x.lower().strip("'’") for x in w]
+    low = [norm(x) for x in w]
+    stakes, numbers, money = pick((STAKES, SPOKEN_NUMBERS, MONEY_WORDS),
+                                  (STAKES_ES, SPOKEN_NUMBERS_ES, MONEY_WORDS_ES))
     opener = " ".join(low[:2])
     penalty = 0
     hit_opener = None
-    for weak in WEAK_OPENERS:
-        if opener.startswith(weak) or low[0] == weak:
+    for weak in pick(WEAK_OPENERS, WEAK_OPENERS_ES):
+        # English matches on the prefix, as it always has; Spanish on whole words,
+        # or "este" would swallow "estrategia".
+        starts = pick(opener.startswith(weak), (opener + " ").startswith(weak + " "))
+        if starts or low[0] == weak:
             penalty, hit_opener = 30, weak
             break
     payload = None
     for i, token in enumerate(low):
-        if (token in STAKES or token in SPOKEN_NUMBERS or token in MONEY_WORDS
-                or NUMBER_RE.match(w[i]) or (i and PROPER_RE.match(w[i]))):
+        if (token in stakes or token in numbers or token in money
+                or NUMBER_RE.match(w[i]) or (i and pick(PROPER_RE.match, CAPITAL_ES.fullmatch)(w[i]))):
             payload = i
             break
     if payload is None:
@@ -204,13 +261,13 @@ def check_frontload(text):
 
 def check_address(text):
     """Aimed at one viewer, or floating in the air."""
-    low = text.lower()
-    w = [x.lower().strip("'’") for x in words(text)]
-    if re.search(r"\b(you|your|you're|youre|yourself)\b", low):
+    low = pick(text.lower(), L.fold(text))
+    w = [norm(x) for x in words(text)]
+    if pick(re.compile(r"\b(you|your|you're|youre|yourself)\b"), YOU_ES).search(low):
         return 100.0, "speaks to the viewer"
-    if w and w[0] in IMPERATIVES:
+    if w and w[0] in pick(IMPERATIVES, IMPERATIVES_ES):
         return 90.0, f"imperative opener (\"{w[0]}\")"
-    if re.search(r"\b(i|my|me|we|our)\b", low):
+    if pick(re.compile(r"\b(i|my|me|we|our)\b"), FIRST_ES).search(low):
         return 70.0, "first person, no viewer named"
     return 35.0, "third person, nobody in the room"
 
@@ -218,7 +275,9 @@ def check_address(text):
 CHECKS = ["LENGTH", "SPECIFICITY", "STAKES", "FRONTLOAD", "ADDRESS"]
 
 
-def run(text):
+def run(text, lang=None):
+    global LANG
+    LANG = L.resolve(lang, text)
     results = {
         "LENGTH": check_length(text),
         "SPECIFICITY": check_specificity(text),
@@ -226,7 +285,8 @@ def run(text):
         "FRONTLOAD": check_frontload(text),
         "ADDRESS": check_address(text),
     }
-    flags = [msg for pattern, msg in DEALBREAKERS if pattern.search(text)]
+    target = pick(text, L.fold(text))
+    flags = [msg for pattern, msg in pick(DEALBREAKERS, DEALBREAKERS_ES) if pattern.search(target)]
     scores = [results[c][0] for c in CHECKS]
     # The weakest property caps the hook, same logic as detect.py: one bad
     # property is enough for the thumb to keep moving.
@@ -277,6 +337,7 @@ def main():
     ap = argparse.ArgumentParser(description="Score a Reel hook on five properties.")
     ap.add_argument("input", nargs="?", default="-", help="file with one hook per line, or -")
     ap.add_argument("--hook", help="score a single hook given on the command line")
+    ap.add_argument("--lang", help="account language, e.g. es-MX (guessed without it)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -289,9 +350,10 @@ def main():
         print("nothing to score", file=sys.stderr)
         sys.exit(2)
 
+    lang = L.resolve(args.lang, "\n".join(lines))
     payload = []
     for line in lines:
-        results, overall, verdict, flags = run(line)
+        results, overall, verdict, flags = run(line, lang)
         payload.append({
             "hook": line,
             "checks": {k: {"score": round(v[0], 1), "detail": v[1]} for k, v in results.items()},
@@ -306,7 +368,7 @@ def main():
         return
 
     if len(payload) == 1:
-        results, overall, verdict, flags = run(lines[0])
+        results, overall, verdict, flags = run(lines[0], lang)
         render_one(lines[0], results, overall, verdict, flags)
     else:
         render_table(sorted(payload, key=lambda r: -r["score"]))

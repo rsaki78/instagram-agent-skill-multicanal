@@ -23,6 +23,7 @@ Usage
 
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -30,6 +31,8 @@ import sys
 for _stream in (sys.stdin, sys.stdout, sys.stderr):
     _stream.reconfigure(encoding="utf-8")
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ig-reel"))
+import lang as L  # noqa: E402
 
 WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
 SENT_RE = re.compile(r"[^.!?]+[.!?]*")
@@ -42,6 +45,11 @@ STOPWORDS = {
     "will", "can", "at", "as", "by", "from", "out", "up", "off", "one", "all",
 }
 
+STOPWORDS_ES = set("""el la los las un una unos unas y o pero si de del a al en por para con que se lo le
+les me te tu tus su sus mi mis es son fue era ser esta este esto esa ese eso yo ya no ni como mas muy
+hay he ha han todo toda nos""".split())
+LANG = "en"              # set by analyse()
+
 HOOK_WINDOW = 3.0        # seconds. Past this, the thumb has already decided.
 MAX_BEAT = 4.0           # seconds on one idea with no change on screen.
 ABSTRACT_RUN = 3         # beats in a row with nothing checkable in them.
@@ -49,6 +57,8 @@ ABSTRACT_RUN = 3         # beats in a row with nothing checkable in them.
 
 def words(text):
     # "$18,000" is one word when it is spoken, so it is one word here too.
+    if LANG == "es":
+        return L.words(text)
     return WORD_RE.findall(re.sub(r"(?<=\d),(?=\d)", "", text))
 
 
@@ -87,7 +97,10 @@ def split_beats(raw, wps):
     return beats
 
 
-def analyse(raw, wpm=165, target=None):
+def analyse(raw, wpm=165, target=None, lang=None):
+    global LANG
+    LANG = L.resolve(lang, raw)
+    concrete = L.PROPER if LANG == "es" else None
     wps = wpm / 60.0
     beats = split_beats(raw, wps)
     if not beats:
@@ -103,7 +116,8 @@ def analyse(raw, wpm=165, target=None):
             "dur": round(dur, 2),
             "words": n,
             "text": text,
-            "concrete": len(CONCRETE_RE.findall(text)),
+            "concrete": (len(re.findall(r"\$\s?\d|\b\d[\d,.]*\b", text)) + len(concrete.findall(text))
+                         if concrete else len(CONCRETE_RE.findall(text))),
             "label": "",
             "flags": [],
         })
@@ -151,8 +165,9 @@ def analyse(raw, wpm=165, target=None):
             run, start = 0, None
 
     # Does the last line hand you back to the first one?
-    first = {w.lower() for w in words(rows[0]["text"]) if w.lower() not in STOPWORDS}
-    last = {w.lower() for w in words(rows[-1]["text"]) if w.lower() not in STOPWORDS}
+    key, stop = (L.fold, STOPWORDS_ES) if LANG == "es" else (str.lower, STOPWORDS)
+    first = {key(w) for w in words(rows[0]["text"]) if key(w) not in stop}
+    last = {key(w) for w in words(rows[-1]["text"]) if key(w) not in stop}
     loop = sorted(pretty(w) for w in first & last)
     if loop:
         notes.append(f"Loops: the last beat repeats \"{', '.join(loop[:3])}\" from the hook. "
@@ -201,11 +216,12 @@ def main():
     ap.add_argument("input", nargs="?", default="-", help="script file, or - for stdin")
     ap.add_argument("--wpm", type=float, default=165, help="speaking rate (default 165)")
     ap.add_argument("--target", type=float, help="target length in seconds")
+    ap.add_argument("--lang", help="account language, e.g. es-MX (guessed without it)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
-    a = analyse(raw, wpm=args.wpm, target=args.target)
+    a = analyse(raw, wpm=args.wpm, target=args.target, lang=args.lang)
     if not a:
         print("empty script", file=sys.stderr)
         sys.exit(2)

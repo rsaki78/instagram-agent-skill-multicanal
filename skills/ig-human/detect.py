@@ -35,13 +35,19 @@ for _stream in (sys.stdin, sys.stdout, sys.stderr):
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ig-reel"))
+import lang as L  # noqa: E402
+from humanize import load_lexicon  # noqa: E402
 LEX = os.path.join(HERE, "slop.json")
+LANG = "en"              # set by run()
 
 SENT_RE = re.compile(r"[^.!?\n]+[.!?]*")
 WORD_RE = re.compile(r"[A-Za-z']+")
 CONTRACTIONS = re.compile(r"\b\w+'(?:s|t|re|ve|ll|d|m)\b", re.IGNORECASE)
 PRONOUNS = re.compile(r"\b(i|me|my|mine|we|us|our|you|your)\b", re.IGNORECASE)
 NUMBERS = re.compile(r"\b\d[\d,.]*%?\b|\$\d")
+PRONOUNS_ES = re.compile(r"\b(yo|me|mi|mis|nos|nuestro|nuestra|tu|tus|te|ti|contigo|usted|ustedes|"
+                         r"tienes|puedes|quieres|sabes|eres|estas|vas|haces|soy|estoy|tengo)\b")
 PROPER = re.compile(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]{2,}\b", re.MULTILINE)
 
 
@@ -61,7 +67,7 @@ def sentences(text):
 
 
 def words(text):
-    return WORD_RE.findall(text)
+    return L.words(text) if LANG == "es" else WORD_RE.findall(text)
 
 
 def check_burstiness(text):
@@ -81,7 +87,7 @@ def check_specificity(text):
     if len(w) < 25:
         return 50.0, "too short to judge"
     per100 = 100 / len(w)
-    hits = len(NUMBERS.findall(text)) + len(set(PROPER.findall(text)))
+    hits = len(NUMBERS.findall(text)) + len(set((L.PROPER if LANG == "es" else PROPER).findall(text)))
     density = hits * per100
     score = scale(density, human=6.0, machine=0.5)
     return score, f"{hits} concrete markers, {density:.1f} per 100 words (want 4+)"
@@ -130,7 +136,8 @@ def check_voice(text, lex):
         return 50.0, "too short to judge"
     per100 = 100 / len(w)
     contractions = len(CONTRACTIONS.findall(text)) * per100
-    person = len(PRONOUNS.findall(text)) * per100
+    person = (len(PRONOUNS_ES.findall(L.fold(text))) if LANG == "es"
+              else len(PRONOUNS.findall(text))) * per100
     tells = 0
     names = []
     for s in lex["structures"]:
@@ -146,11 +153,16 @@ def check_voice(text, lex):
     score = (scale(contractions, human=3.0, machine=0.0) * 0.35
              + scale(person, human=8.0, machine=1.0) * 0.35
              + clamp(100 - tells * 22) * 0.30)
+    if LANG == "es":
+        # Spanish has no contractions to count: person and shape carry the check.
+        score = scale(person, human=7.0, machine=1.0) * 0.6 + clamp(100 - tells * 22) * 0.4
     if uniform:
         score -= 12
         names.append("uniform-bullets")
     detail = (f"{contractions:.1f} contractions, {person:.1f} personal pronouns "
               f"per 100 words, {tells} structural tell(s)")
+    if LANG == "es":
+        detail = f"{person:.1f} personal markers per 100 words, {tells} structural tell(s)"
     if names:
         detail += " [" + ", ".join(names[:4]) + "]"
     return clamp(score), detail
@@ -159,7 +171,9 @@ def check_voice(text, lex):
 CHECKS = ["BURSTINESS", "SPECIFICITY", "SLOP DENSITY", "FINGERPRINT", "VOICE"]
 
 
-def run(text, lex):
+def run(text, lex, lang="en"):
+    global LANG
+    LANG = lang
     results = {}
     results["BURSTINESS"] = check_burstiness(text)
     results["SPECIFICITY"] = check_specificity(text)
@@ -200,19 +214,21 @@ def main():
     ap.add_argument("input", nargs="?", default="-", help="file, or - for stdin")
     ap.add_argument("compare", nargs="?", help="second file, to show before/after")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--lexicon", default=LEX)
+    ap.add_argument("--lexicon")
+    ap.add_argument("--lang", help="account language, e.g. es-MX (guessed without it)")
     args = ap.parse_args()
 
-    lex = json.load(open(args.lexicon, encoding="utf-8"))
     read = lambda p: sys.stdin.read() if p == "-" else open(p, encoding="utf-8").read()
 
     targets = [(args.input, read(args.input))]
     if args.compare:
         targets.append((args.compare, read(args.compare)))
+    lang = L.resolve(args.lang, targets[0][1])
+    lex = load_lexicon(args.lexicon, lang)
 
     payload = []
     for name, text in targets:
-        results, overall, verdict = run(text, lex)
+        results, overall, verdict = run(text, lex, lang)
         payload.append({
             "source": name,
             "checks": {k: {"score": round(v[0], 1), "detail": v[1]} for k, v in results.items()},
@@ -225,7 +241,7 @@ def main():
         return
 
     for (name, text), p in zip(targets, payload):
-        results, overall, verdict = run(text, lex)
+        results, overall, verdict = run(text, lex, lang)
         render(results, overall, verdict, label=os.path.basename(name) if args.compare else None)
     if args.compare:
         a, b = payload

@@ -18,11 +18,14 @@ folder's `.claude/instagram/`: `voice.md`, `swipe.md`, `log.md` and `plan.md`.
 Never read or write those files in the home directory or in another account's
 folder.
 
+The account's language is the `Language` line in its `voice.md`: write in it.
+
 If `.claude/instagram/voice.md` exists, read it first: words the account really
 uses stay, even when the lexicon flags them.
 
 Run the tools from the account folder, giving the script's full path, so that
-relative paths land in this account. If `python3` does not exist (Windows), use
+relative paths land in this account. Always pass `--lang` with the account's
+language (`--lang es-MX`); without it the tools guess. If `python3` does not exist (Windows), use
 `py` or `python`.
 
 Two tools live in this folder and they both actually run. Use them. Do not

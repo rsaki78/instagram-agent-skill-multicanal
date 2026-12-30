@@ -23,6 +23,7 @@ Usage
 
 import argparse
 import json
+import os
 import re
 import sys
 import textwrap
@@ -31,6 +32,8 @@ import textwrap
 for _stream in (sys.stdin, sys.stdout, sys.stderr):
     _stream.reconfigure(encoding="utf-8")
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ig-reel"))
+import lang as L  # noqa: E402
 
 LIMIT = 2200             # Instagram's hard caption limit.
 TRUNCATE = 125           # Roughly where the feed cuts to "... more".
@@ -40,7 +43,7 @@ HASHTAG_LIMIT = 5        # Instagram's cap per post or reel since 18 Dec 2025,
                          # rather than many generic ones, can improve both your
                          # content's performance and people's experience".
 
-HASHTAG_RE = re.compile(r"(?:^|\s)(#[A-Za-z0-9_]+)")
+HASHTAG_RE = re.compile(r"(?:^|\s)(#\w+)")
 MENTION_RE = re.compile(r"(?:^|\s)(@[A-Za-z0-9_.]+)")
 LINK_RE = re.compile(r"https?://\S+|\bwww\.\S+|\b[a-z0-9-]+\.(?:com|co|io|net|org|ai|app)/\S*",
                      re.IGNORECASE)
@@ -60,7 +63,21 @@ ASKS = [
 
 FILLER_TAGS = {"#viral", "#fyp", "#explore", "#explorepage", "#foryou", "#foryoupage",
                "#trending", "#instagood", "#love", "#follow", "#like4like", "#reels",
-               "#reelsinstagram", "#viralreels", "#instadaily"}
+               "#reelsinstagram", "#viralreels", "#instadaily", "#parati", "#paratii",
+               "#viralvideo", "#explorar", "#tendencia", "#reelsmexico", "#sigueme"}
+
+# Spanish asks, matched against folded text (no accents). The keyword ask keeps its
+# capitals, so it is matched against the text as written.
+ASKS_ES = [
+    (re.compile(r"(?i:\bcoment[aá](?:me)?) (?:(?i:la palabra) )?[\"“]?[A-ZÁÉÍÓÚÑ0-9]{2,}\b"), "comment a keyword"),
+    (re.compile(r"\b(?:mandame|enviame|escribeme)\b.{0,20}\b(?:dm|md|mensaje)\b|\bpor (?:dm|md)\b"), "DM me"),
+    (re.compile(r"\bguarda(?:lo| esto| este)\b"), "save this"),
+    (re.compile(r"\bcomparte(?:lo| esto| este)\b|\benvia(?:selo| esto) a\b"), "share this"),
+    (re.compile(r"\bsigueme\b|\bsigue (?:la cuenta|para mas)\b"), "follow"),
+    (re.compile(r"\b(?:link|enlace) en (?:mi |la )?(?:bio|perfil)\b"), "link in bio"),
+    (re.compile(r"\bdesliza\b"), "swipe or tap"),
+    (re.compile(r"\bdime\b|\bcuentame\b|\bcual (?:eliges|prefieres|es el tuyo)\b"), "answer a question"),
+]
 
 
 def visible_window(text, cut):
@@ -81,7 +98,15 @@ def render_box(window, truncated, out=sys.stdout, width=52):
     print("  +" + "-" * (width + 2 - len(tail) - 2) + f" {tail} " + "+", file=out)
 
 
-def analyse(text, cut=TRUNCATE, keywords=None):
+def concrete(text, lang):
+    if lang == "es":
+        return re.findall(r"\$\s?\d|\b\d[\d,.]*\b", text) + L.PROPER.findall(text)
+    return CONCRETE_RE.findall(text)
+
+
+def analyse(text, cut=TRUNCATE, keywords=None, lang=None):
+    lang = L.resolve(lang, text)
+    fold = L.fold if lang == "es" else str.lower
     text = text.rstrip()
     stripped = text.strip()
     chars = len(stripped)
@@ -93,7 +118,11 @@ def analyse(text, cut=TRUNCATE, keywords=None):
     emoji = EMOJI_RE.findall(stripped)
     window = visible_window(stripped, cut)
     truncated = chars > cut
-    asks = [name for pattern, name in ASKS if pattern.search(stripped)]
+    if lang == "es":
+        asks = [name for i, (pattern, name) in enumerate(ASKS_ES)
+                if pattern.search(stripped if i == 0 else L.fold(stripped))]
+    else:
+        asks = [name for pattern, name in ASKS if pattern.search(stripped)]
     filler = [t for t in tags if t.lower() in FILLER_TAGS]
     keywords = [k.strip() for k in (keywords or []) if k.strip()]
 
@@ -118,9 +147,10 @@ def analyse(text, cut=TRUNCATE, keywords=None):
     else:
         add("FIRST LINE", "PASS", f"{len(first_line)} characters, lands whole")
 
-    add("HOOK IS CONCRETE", "PASS" if CONCRETE_RE.search(window) else "WARN",
-        f"{len(CONCRETE_RE.findall(window))} number(s) or name(s) in the visible window"
-        + ("" if CONCRETE_RE.search(window) else " - nothing checkable before the tap"))
+    found_concrete = concrete(window, lang)
+    add("HOOK IS CONCRETE", "PASS" if found_concrete else "WARN",
+        f"{len(found_concrete)} number(s) or name(s) in the visible window"
+        + ("" if found_concrete else " - nothing checkable before the tap"))
 
     if len(tags) > HASHTAG_LIMIT:
         add("HASHTAGS", "FAIL", f"{len(tags)} tags, over Instagram's cap of {HASHTAG_LIMIT}. "
@@ -160,10 +190,10 @@ def analyse(text, cut=TRUNCATE, keywords=None):
         + (" - reads as decoration" if density > 4 else ""))
 
     if keywords:
-        low = stripped.lower()
-        found = [k for k in keywords if k.lower() in low]
-        missing = [k for k in keywords if k.lower() not in low]
-        in_window = [k for k in found if k.lower() in window.lower()]
+        low = fold(stripped)
+        found = [k for k in keywords if fold(k) in low]
+        missing = [k for k in keywords if fold(k) not in low]
+        in_window = [k for k in found if fold(k) in fold(window)]
         status = "PASS" if not missing else ("WARN" if found else "FAIL")
         add("SEARCH TERMS", status,
             f"{len(found)}/{len(keywords)} present"
@@ -203,11 +233,12 @@ def main():
     ap.add_argument("--truncate", type=int, default=TRUNCATE,
                     help=f"characters shown before '... more' (default {TRUNCATE})")
     ap.add_argument("--keywords", default="", help="comma-separated terms you want to be found for")
+    ap.add_argument("--lang", help="account language, e.g. es-MX (guessed without it)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
-    a = analyse(raw, cut=args.truncate, keywords=args.keywords.split(","))
+    a = analyse(raw, cut=args.truncate, keywords=args.keywords.split(","), lang=args.lang)
     if args.json:
         print(json.dumps(a, indent=2, ensure_ascii=False))
     else:

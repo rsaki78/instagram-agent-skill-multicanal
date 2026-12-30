@@ -39,15 +39,23 @@ for _stream in (sys.stdin, sys.stdout, sys.stderr):
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ig-reel"))
+import lang as L  # noqa: E402
 LEX = os.path.join(HERE, "slop.json")
+LEX_ES = os.path.join(HERE, "slop_es.json")
 
 URL_RE = re.compile(r"https?://\S+|www\.\S+|\S+@\S+\.\S+")
 SENT_RE = re.compile(r"[^.!?\n]+[.!?]*")
 
 
-def load_lexicon(path=LEX):
+def load_lexicon(path=None, lang="en"):
+    """The Spanish file holds words and structures; characters and typography are shared."""
+    with open(LEX, encoding="utf-8") as fh:
+        lex = json.load(fh)
+    path = path or (LEX_ES if lang == "es" else LEX)
     with open(path, encoding="utf-8") as fh:
-        return json.load(fh)
+        lex.update(json.load(fh))
+    return lex
 
 
 def _cp(spec):
@@ -201,10 +209,10 @@ def restore_capitals(original, text):
     a deliberately lower-case voice is a style, not an artefact, and shouting
     over it would be exactly the kind of thing this script exists to stop.
     """
-    starts = re.findall(r"(?:^|[.!?]\s+|\n)\s*([A-Za-z])", original)
+    starts = re.findall(r"(?:^|[.!?]\s+|\n)\s*[¿¡]?([A-Za-zÁÉÍÓÚÑáéíóúñ])", original)
     if not starts or sum(1 for c in starts if c.isupper()) * 2 < len(starts):
         return text
-    return re.sub(r"(?:^|(?<=[.!?] )|(?<=[.!?]\n)|(?<=\n))\s*([a-z])",
+    return re.sub(r"(?:^|(?<=[.!?] )|(?<=[.!?]\n)|(?<=\n)|(?<=¿)|(?<=¡))\s*([a-záéíóúñ])",
                   lambda m: m.group(0)[:-1] + m.group(1).upper(), text)
 
 
@@ -264,11 +272,12 @@ def main():
     ap.add_argument("-o", "--out", help="write cleaned text here instead of stdout")
     ap.add_argument("--report", action="store_true", help="print what changed, to stderr")
     ap.add_argument("--json", action="store_true", help="emit {text, report} as JSON")
-    ap.add_argument("--lexicon", default=LEX, help="path to slop.json")
+    ap.add_argument("--lexicon", help="path to a lexicon (default: by language)")
+    ap.add_argument("--lang", help="account language, e.g. es-MX (guessed without it)")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
-    lex = load_lexicon(args.lexicon)
+    lex = load_lexicon(args.lexicon, L.resolve(args.lang, raw))
     clean, report = humanize(raw, lex)
 
     if args.json:

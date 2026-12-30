@@ -18,6 +18,7 @@ the words out loud. A line you would never say is not a draft, it is a retake.
 
 - **Name:**
 - **Handle:**
+- **Language:** (es-MX, es-ES, en-US... the tools read the first two letters)
 - **What I do, in one sentence:**
 - **Who I am talking to:** (be specific: "photographers charging under $2,000",
   not "creatives")

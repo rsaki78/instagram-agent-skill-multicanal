@@ -60,6 +60,14 @@ The tools are run as `python3`. On Windows, if that command does not exist, use
 `py` or `python`. They need no packages. `/ig-viral` can also use `yt-dlp`, which
 you install yourself, to read public YouTube Shorts.
 
+## Spanish
+
+The tools work in English and Spanish. Set `Language:` in the account's
+`voice.md` and the skills pass it on as `--lang es-MX`; without it the tools
+guess from the text. The Spanish word lists were written, not calibrated: the
+measurements further down were made on English hooks only, so read a Spanish
+score as a hint. The Spanish lexicon is `skills/ig-human/slop_es.json`.
+
 ## The thirteen
 
 | command | what it does |

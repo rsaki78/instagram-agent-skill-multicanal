@@ -1,0 +1,264 @@
+{
+  "note": "Spanish lexicon (es). Characters and typography come from slop.json. Replacements avoid words that would need gender or verb agreement.",
+  "words": [
+    {
+      "find": "asimismo",
+      "replace": "también",
+      "family": "conectores"
+    },
+    {
+      "find": "adicionalmente",
+      "replace": "además",
+      "family": "conectores"
+    },
+    {
+      "find": "no obstante",
+      "replace": "pero",
+      "family": "conectores"
+    },
+    {
+      "find": "por consiguiente",
+      "replace": "así que",
+      "family": "conectores"
+    },
+    {
+      "find": "en consecuencia",
+      "replace": "así que",
+      "family": "conectores"
+    },
+    {
+      "find": "cabe destacar que",
+      "replace": "",
+      "family": "conectores"
+    },
+    {
+      "find": "cabe mencionar que",
+      "replace": "",
+      "family": "conectores"
+    },
+    {
+      "find": "es importante destacar que",
+      "replace": "",
+      "family": "conectores"
+    },
+    {
+      "find": "es importante señalar que",
+      "replace": "",
+      "family": "conectores"
+    },
+    {
+      "find": "vale la pena mencionar que",
+      "replace": "",
+      "family": "conectores"
+    },
+    {
+      "find": "con el fin de",
+      "replace": "para",
+      "family": "conectores"
+    },
+    {
+      "find": "con el objetivo de",
+      "replace": "para",
+      "family": "conectores"
+    },
+    {
+      "find": "a la hora de",
+      "replace": "al",
+      "family": "conectores"
+    },
+    {
+      "find": "una amplia gama de",
+      "replace": "muchos tipos de",
+      "family": "conectores"
+    },
+    {
+      "find": "sin lugar a dudas",
+      "replace": "",
+      "family": "conectores"
+    },
+    {
+      "find": "en definitiva",
+      "replace": "al final",
+      "family": "conectores"
+    },
+    {
+      "find": "en conclusión",
+      "replace": "así que",
+      "family": "conectores"
+    },
+    {
+      "find": "crucial",
+      "replace": "clave",
+      "family": "adjetivos"
+    },
+    {
+      "find": "cruciales",
+      "replace": "clave",
+      "family": "adjetivos"
+    },
+    {
+      "find": "fundamental",
+      "replace": "clave",
+      "family": "adjetivos"
+    },
+    {
+      "find": "fundamentales",
+      "replace": "clave",
+      "family": "adjetivos"
+    },
+    {
+      "find": "primordial",
+      "replace": "clave",
+      "family": "adjetivos"
+    },
+    {
+      "find": "imprescindible",
+      "replace": "necesario",
+      "family": "adjetivos"
+    },
+    {
+      "find": "imprescindibles",
+      "replace": "necesarios",
+      "family": "adjetivos"
+    }
+  ],
+  "phrases": [
+    {
+      "find": "en el mundo actual",
+      "replace": "hoy",
+      "family": "aperturas"
+    },
+    {
+      "find": "en la era digital",
+      "replace": "hoy",
+      "family": "aperturas"
+    },
+    {
+      "find": "en el vertiginoso mundo de",
+      "replace": "en",
+      "family": "aperturas"
+    },
+    {
+      "find": "seamos honestos",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "imagina esto",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "todos hemos pasado por eso",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "sin más preámbulos",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "deja de hacer scroll",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "no sigas scrolleando",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "en el video de hoy",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "quédate hasta el final",
+      "replace": "",
+      "family": "aperturas"
+    },
+    {
+      "find": "esto lo cambió todo",
+      "replace": "esto funcionó",
+      "family": "aperturas"
+    },
+    {
+      "find": "piénsalo un momento",
+      "replace": "",
+      "family": "cierres"
+    },
+    {
+      "find": "la decisión es tuya",
+      "replace": "",
+      "family": "cierres"
+    },
+    {
+      "find": "y tú, qué opinas?",
+      "replace": "",
+      "family": "cierres"
+    }
+  ],
+  "structures": [
+    {
+      "id": "no-solo",
+      "regex": "(?i)\\bno (?:es )?s[oó]lo\\b[^.!?\\n]{2,80}\\bsino\\b",
+      "name": "\"No solo X, sino Y\"",
+      "fix": "Say the one thing you mean."
+    },
+    {
+      "id": "no-se-trata",
+      "regex": "(?i)\\bno se trata de [^.!?\\n]{2,60}[,.;] (?:sino|se trata de)\\b",
+      "name": "\"No se trata de X, se trata de Y\"",
+      "fix": "Lead with Y."
+    },
+    {
+      "id": "el-resultado",
+      "regex": "(?i)¿(?:el resultado|lo mejor|la trampa)\\?",
+      "name": "Staged one-line question",
+      "fix": "Answer it inline."
+    },
+    {
+      "id": "triada",
+      "regex": "(?i)\\b\\w+, \\w+ y \\w+\\.",
+      "name": "Rule-of-three triad",
+      "fix": "Two items or four."
+    },
+    {
+      "id": "preambulo",
+      "regex": "(?i)\\b(?:en este (?:video|reel|post)|hoy te (?:voy a|vengo a) (?:ense[ñn]ar|mostrar|explicar))\\b",
+      "name": "Video preamble",
+      "fix": "Start at the payoff."
+    },
+    {
+      "id": "cebo",
+      "regex": "(?i)\\b(?:s[ií]gueme para m[aá]s|etiqueta a alguien|dale like si|comenta si)\\b",
+      "name": "Reflex follow or tag bait",
+      "fix": "Ask for the one action this post earns."
+    },
+    {
+      "id": "rocket",
+      "regex": "[\\U0001F680\\U0001F525\\U0001F4A1\\u2728\\U0001F3AF]",
+      "name": "Rocket / fire / bulb / sparkle / dart emoji",
+      "fix": "One emoji max, and not one of these five."
+    },
+    {
+      "id": "hashtag-wall",
+      "regex": "(?:#\\w+[ \\t]*){5,}",
+      "name": "Hashtag wall (5+)",
+      "fix": "Three hashtags. LinkedIn stopped rewarding the wall."
+    },
+    {
+      "id": "emoji-bullets",
+      "regex": "(?m)^\\s*[\\U0001F300-\\U0001FAFF✅➡⬅✔✨]\\s*\\S",
+      "name": "Emoji bullet list",
+      "fix": "Use a hyphen or a line break. Emoji bullets are the single most template-looking thing in a caption."
+    },
+    {
+      "id": "caps-shout",
+      "regex": "\\b[A-Z]{3,}\\b(?:\\s+\\b[A-Z]{3,}\\b){2,}",
+      "name": "Three or more shouted words in a row",
+      "fix": "Caps are a volume knob, not a highlighter. One word, at most."
+    }
+  ]
+}
